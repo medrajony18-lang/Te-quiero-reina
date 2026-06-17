@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solo para ti</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0d0614;
+            font-family: 'Arial Rounded MT Bold', 'Helvetica Neue', sans-serif;
+        }
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 40px 20px;
+        }
+        h1 {
+            color: #ffb7d5;
+            font-size: 2.6rem;
+            text-shadow: 0 0 10px rgba(255, 183, 213, 0.8), 0 0 20px rgba(255, 105, 180, 0.5);
+            animation: pulse 3s ease-in-out infinite;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .controls {
+            pointer-events: auto;
+            margin-bottom: 40px;
+        }
+        .music-btn {
+            background: rgba(255, 105, 180, 0.25);
+            border: 2px solid #ff69b4;
+            color: #fff;
+            padding: 14px 28px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 0 20px rgba(255, 105, 180, 0.5);
+        }
+        .music-btn:hover {
+            background: rgba(255, 105, 180, 0.6);
+            box-shadow: 0 0 25px rgba(255, 105, 180, 0.9);
+            transform: scale(1.05);
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.03); opacity: 1; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div class="ui-layer">
+        <h1>Solo para ti!</h1>
+        
+        <div class="controls">
+            <audio id="bg-music" loop src="https://pub-c5e31b5cdafb419a86456d18c4288a2a.r2.dev/until_i_found_you.mp3"></audio>
+            <button class="music-btn" onclick="toggleMusic()">🎵 Escuchar Música</button>
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0d0614, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 35, 35);
+        camera.lookAt(0, -2, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+
+        // --- AGUJERO NEGRO CENTRAL ---
+        const holeGeometry = new THREE.SphereGeometry(4, 32, 32);
+        const holeMaterial = new THREE.MeshBasicMaterial({ color: 0x05010a });
+        const blackHole = new THREE.Mesh(holeGeometry, holeMaterial);
+        scene.add(blackHole);
+
+        // --- ANILLO BRILLANTE ---
+        const ringGeometry = new THREE.RingGeometry(4.5, 12, 64);
+        ringGeometry.rotateX(Math.PI / 2); 
+        
+        const ringMaterial = new THREE.MeshBasicMaterial({
+            color: 0xffaec9,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.9,
+            blending: THREE.AdditiveBlending
+        });
+        const accretionDisk = new THREE.Mesh(ringGeometry, ringMaterial);
+        scene.add(accretionDisk);
+
+        // --- GALAXIA DE ESTRELLAS ROSAS ---
+        const particleCount = 3000; // Más estrellas de fondo
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+
+        const colorBright = new THREE.Color(0xffe3ec);
+        const colorDark = new THREE.Color(0xff69b4);
+
+        for (let i = 0; i < particleCount; i++) {
+            const radius = Math.random() * 26 + 5;
+            const angle = Math.random() * Math.PI * 2;
+            const y = (Math.random() - 0.5) * 2 * (1 - radius / 30);
+
+            positions[i * 3] = Math.cos(angle) * radius;
+            positions[i * 3 + 1] = y;
+            positions[i * 3 + 2] = Math.sin(angle) * radius;
+
+            const mixedColor = colorBright.clone().lerp(colorDark, Math.random());
+            colors[i * 3] = mixedColor.r;
+            colors[i * 3 + 1] = mixedColor.g;
+            colors[i * 3 + 2] = mixedColor.b;
+        }
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const pMaterial = new THREE.PointsMaterial({
+            size: 0.35,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+
+        const starGalaxy = new THREE.Points(geometry, pMaterial);
+        scene.add(starGalaxy);
+
+        // --- LISTA COMPLETA Y EXTENSA DE FRASES Y STICKERS ---
+        const elementos = [
+            "Eres mi calma ❤️", "Mi corazón te elige 💖", "Me haces feliz 💕", 
+            "Tu sonrisa brilla ✨", "Qué suerte tenerte 🌹", "Tu luz me inspira 🌸", 
+            "Eres increíble 🥰", "Mi lugar favorito 💘", "Contigo todo es mejor 💞",
+            "Qué bonito coincidir 🌷", "Gracias por existir 💎", "Siempre juntos ♾️",
+            "Mi mundo entero 🌍", "Te amo infinito ♾️💖", "Eres mi hogar 🏠❤️", 
+            "Pensando en ti 💭", "Elegirte mil veces ✨", "Mi persona favorita 🥇", 
+            "Cada segundo contigo ⏳", "Amor de mi vida 💘", "Me encantas 😍", 
+            "Tú y yo 🔗", "Mi luz en la oscuridad 🌌", "Eternamente tú 🔒",
+            "Mi pedacito de cielo ☁️", "Haces mi mundo hermoso 🌺", "Mi mayor tesoro 🏆",
+            "Amor puro 💞", "Mi destino favorito 📍", "Un amor para siempre ✨",
+            "❤️", "💖", "🌹", "🌸", "✨", "💕", "🌷", "💘", "💝", "🔮", "🧸", "🎉",
+            "❤️", "💖", "🌹", "🌸", "✨", "💕", "🌷", "💘", "💝", "✨", "💫", "⭐"
+        ];
+
+        const textElements = [];
+        const textContainer = document.createElement('div');
+        textContainer.style.position = 'absolute';
+        textContainer.style.top = '0';
+        textContainer.style.left = '0';
+        textContainer.style.pointerEvents = 'none';
+        textContainer.style.width = '100%';
+        textContainer.style.height = '100%';
+        textContainer.style.zIndex = '5';
+        document.body.appendChild(textContainer);
+
+        elementos.forEach((texto) => {
+            const el = document.createElement('div');
+            el.innerHTML = texto;
+            el.style.position = 'absolute';
+            el.style.color = '#fff';
+            el.style.fontFamily = "'Arial Rounded MT Bold', sans-serif";
+            // Si es un emoji individual, simula un sticker grande
+            el.style.fontSize = texto.length <= 3 ? '32px' : '13px';
+            el.style.textShadow = '0 0 8px #ff69b4, 0 0 15px #ff1493, 0 0 3px #000';
+            el.style.whiteSpace = 'nowrap';
+            textContainer.appendChild(el);
+
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.random() * 18 + 6; // Rango más amplio para cubrir toda la galaxia
+            const pos = new THREE.Vector3(
+                Math.cos(angle) * radius,
+                (Math.random() - 0.5) * 12, // Mayor dispersión vertical de stickers
+                Math.sin(angle) * radius
+            );
+
+            // Velocidades aleatorias para que se crucen de forma dinámica
+            textElements.push({ element: el, pos: pos, angle: angle, radius: radius, speed: 0.001 + Math.random() * 0.003 });
+        });
+
+        // --- ANIMACIÓN ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const elapsedTime = clock.getElapsedTime();
+
+            starGalaxy.rotation.y = elapsedTime * 0.08;
+            accretionDisk.rotation.z = -elapsedTime * 0.04;
+
+            const wp = new THREE.Vector3();
+            textElements.forEach((item) => {
+                item.angle += item.speed;
+                item.pos.x = Math.cos(item.angle) * item.radius;
+                item.pos.z = Math.sin(item.angle) * item.radius;
+
+                wp.copy(item.pos);
+                wp.project(camera);
+
+                if(wp.z > 1) {
+                    item.element.style.display = 'none';
+                } else {
+                    item.element.style.display = 'block';
+                    const x = (wp.x * .5 + .5) * window.innerWidth;
+                    const y = (-(wp.y * .5) + .5) * window.innerHeight;
+                    item.element.style.left = `${x}px`;
+                    item.element.style.top = `${y}px`;
+                    
+                    const scale = (1 - wp.z) * 0.6 + 0.4;
+                    item.element.style.transform = `translate(-50%, -50%) scale(${scale})`;
+                    item.element.style.opacity = Math.min(1, scale * 1.8);
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function toggleMusic() {
+            const music = document.getElementById('bg-music');
+            const btn = document.querySelector('.music-btn');
+            if (music.paused) {
+                music.play().catch(e => console.log("Interacción requerida"));
+                btn.innerText = "⏸ Pausar Música";
+            } else {
+                music.pause();
+                btn.innerText = "🎵 Escuchar Música";
+            }
+        }
+    </script>
+</body>
+</html>
